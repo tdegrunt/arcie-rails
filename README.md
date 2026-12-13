@@ -218,22 +218,13 @@ The pages can be the host app's own, as an import started from a model's index p
 
 - `Arcie::Rails.layout = "application"` renders them in the app's layout. A request for a Turbo frame gets Turbo's frame layout, so a link with `data-turbo-frame` opens a page in that frame.
 - The app's own views, in `app/views/arcie/imports/` (`new`, `show`, `_progress`), take the place of the engine's. The engine's routes are its own in them (`imports_path`), the app's are `main_app`'s.
-- `render "arcie/imports/editor", import: @import, height: "55vh"` is the editor: a form of its own with the sheet, **Save**, **Save & test** and "Unsaved changes". The view has no controls to add (the 0.1 ones, `data-arcie-add-row` and the like, are gone). After saving, the page shows the import again in its Turbo frame, or the window.
+- `render "arcie/imports/editor", import: @import, height: "55vh"` is the editor: a form of its own with the sheet, **Save**, **Save & test** and "Unsaved changes". The view has no controls to add. After saving, the page shows the import again in its Turbo frame, or the window.
 - The form is sent by a script the app imports once, in its `application.js`: `import "arcie"`. With importmap-rails the engine pins it; with a bundler (esbuild), resolve `arcie` to `app/javascript/arcie/application.js` in the gem (`bundle show arcie-rails`). Without it the form isn't sent. Mensa's own import map entry must be on the page too (`javascript_importmap_tags("mensa")`).
 - Don't let the layout preload the module from a `Link` header: Rails' `javascript_include_tag` sends `modulepreload` for a module script, and Firefox then ignores the page's import map, so `import "arcie"` and the sheet fail to load. Pass `preload_links_header: false` where the layout includes it: `javascript_include_tag "application", type: "module", preload_links_header: false` (the engine's own layout does this for `arcie/application`), or set `config.action_view.preload_links_header = false`.
 - The sheet's colours come from the app's Tailwind build. The editor's stylesheet is `arcie/editor.css`: `stylesheet_link_tag "arcie/editor"`, or with tailwindcss-rails `@import "../builds/tailwind/arcie";` in the app's stylesheet. It strikes through the columns that aren't imported and gives the toolbar (`arcie-toolbar`, `arcie-button` and `primary`, `arcie-dirty`) plain styles, of one class each: the app's own styles for those classes, loaded after it, take their place.
 - `render "arcie/imports/running", import: @import` shows the import again once its run is done.
 - `@import.editable?` tells whether the import is small enough for the editor (`Arcie::Rails.editable_rows`), `@import.results.attached?` whether there are results to download.
 - An importer's `label` can be a lambda, as to translate it: `label: -> { I18n.t("imports.members") }`.
-
-## Upgrading from 0.1
-
-0.2 replaces the editor (Tabulator) with Mensa's sheet. See the CHANGELOG. In short:
-
-- Mensa 0.14.1 is required; the plain table without Mensa is gone (`Arcie::Rails.mensa` is no more). 0.2 needed PostgreSQL, 0.3 works with MySQL, MariaDB and SQLite too, see [Databases](#databases).
-- The editor partial renders its own form and buttons. Remove the app's own controls for it (`data-arcie-add-row`, `-add-column`, `-only-errors`, `-save`, `-save-test`, `-dirty`, `data-arcie-scope`), and its `--arcie-*` colour overrides for the table: the sheet takes the Tailwind theme's.
-- `import "arcie"` is still needed, and a layout that loads `arcie/application` as a module itself needs `preload_links_header: false`.
-- Saving takes Mensa's changes document (`import[sheet]`) and a `checksum`, not the JSON of 0.1. Code posting to `PATCH /imports/:id` itself needs to change; `GET /imports/:id.json` answers JSON lines: `{"total": N}`, then lines of `{"rows": [[id, ...]], "errors": {...}}` (`errors` left out when a line has none).
 
 ## Development
 
