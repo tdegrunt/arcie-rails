@@ -1,0 +1,3 @@
+id,account_id,name,account_name
+wh-utrecht,1,Utrecht warehouse,Ignored: nested account columns are denied
+wh-rotterdam,1,Rotterdam warehouse,

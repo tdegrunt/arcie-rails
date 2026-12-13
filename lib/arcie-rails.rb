@@ -1,0 +1,1 @@
+require "arcie/rails"

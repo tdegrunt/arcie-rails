@@ -1,0 +1,6 @@
+<%# Replaced while the import runs, see Arcie::Import#broadcast_progress %>
+<div class="arcie-card arcie-progress" id="<%= dom_id(import, :progress) %>" data-stalled-in="<%= import.stalled_in.ceil %>">
+  <strong><%= {"testing" => "Testing", "exporting" => "Exporting"}.fetch(import.status, "Importing") %>…</strong>
+  <span class="arcie-muted"><%= number_with_delimiter(processed) %> of <%= number_with_delimiter(import.rows_count.to_i) %> <%= import.exporting? ? "records" : "rows" %></span>
+  <progress max="<%= [import.rows_count.to_i, 1].max %>" value="<%= processed %>"></progress>
+</div>

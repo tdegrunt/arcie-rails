@@ -1,0 +1,22 @@
+default: &default
+  adapter: postgresql
+  encoding: utf8
+  pool: 5
+  username: postgres
+  password: postgres
+  host: <%= ENV.fetch("DB_HOST") { "localhost" } %>
+
+development:
+  <<: *default
+  database: arcie_development
+
+# PostgreSQL by default; DATABASE_URL picks another database, as `rake test:mysql` does (see the
+# Rakefile), with nothing of PostgreSQL's settings merged into it
+test:
+<% if ENV["DATABASE_URL"].present? %>
+  url: <%= ENV["DATABASE_URL"] %>
+  pool: 5
+<% else %>
+  <<: *default
+  database: arcie_test
+<% end %>

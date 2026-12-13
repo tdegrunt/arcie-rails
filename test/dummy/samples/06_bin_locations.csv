@@ -1,0 +1,5 @@
+location_id,name,purpose,zone,walkway,aisle,rack,shelf,section,bin,location_name
+wh-utrecht,A-01-01,picking,1,1,1,1,1,1,1,Ignored: nested location columns are denied
+wh-utrecht,A-01-02,picking,1,1,1,1,1,1,2,
+wh-utrecht,R-01-01,reserve,2,1,1,1,1,1,1,
+wh-nowhere,A-01-01,picking,1,1,1,1,1,1,1,

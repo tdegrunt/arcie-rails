@@ -1,0 +1,6 @@
+<%# Replaced while the export is written, see Arcie::Export#broadcast_progress %>
+<div class="arcie-card arcie-progress" id="<%= dom_id(export, :progress) %>" data-stalled-in="<%= export.stalled_in.ceil %>">
+  <strong>Exporting…</strong>
+  <span class="arcie-muted"><%= number_with_delimiter(processed) %> of <%= number_with_delimiter(export.records_count.to_i) %> records</span>
+  <progress max="<%= [export.records_count.to_i, 1].max %>" value="<%= processed %>"></progress>
+</div>

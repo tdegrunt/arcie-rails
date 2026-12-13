@@ -1,0 +1,83 @@
+<% content_for :title, "New import" %>
+
+<h1>New import</h1>
+<p class="arcie-muted">Upload a CSV file, then review and edit it, run a test import, and import it.</p>
+
+<%# Opened for a target (a signed link): that importer only, into that record %>
+<% targeted = @import.target.present? %>
+<% listed = targeted ? {@import.resource => @import.importable} : importables %>
+
+<% if listed.empty? %>
+  <div class="arcie-card">
+    <p>No models are importable yet. Add <code>arcie_importable</code> to a model:</p>
+    <pre><code>class Product &lt; ApplicationRecord
+  arcie_importable deny: [:id, /_at\z/]
+end</code></pre>
+  </div>
+<% else %>
+  <div class="arcie-card">
+    <%= form_with model: @import, url: imports_path, class: "arcie-form", multipart: true do |f| %>
+      <% if targeted %>
+        <%= f.hidden_field :resource, id: "arcie-resource" %>
+        <%= f.hidden_field :target, value: params[:target].presence || params.dig(:import, :target) %>
+        <p>Import into <strong><%= @import.importable.label %></strong></p>
+      <% else %>
+        <%= f.label :resource, "Import into" %>
+        <%= f.select :resource, importables.map { |key, importable| [importable.label, key] }, {}, id: "arcie-resource" %>
+      <% end %>
+
+      <%= f.label :file, "CSV file" %>
+      <%= f.file_field :file, accept: ".csv,text/csv", required: true %>
+
+      <div class="arcie-actions">
+        <%= f.submit "Upload", class: "primary" %>
+        <button type="submit" name="template" value="1" formnovalidate>Start from an empty template</button>
+        <button type="submit" name="export" value="1" formnovalidate>Edit current data</button>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @recent_imports.present? %>
+    <h2>Earlier imports into <%= @import.importable.label %></h2>
+    <table class="arcie-table">
+      <thead>
+        <tr><th>When</th><th>By</th><th>File</th><th>Results</th></tr>
+      </thead>
+      <tbody>
+        <% @recent_imports.each do |import| %>
+          <tr>
+            <td><%= link_to l(import.created_at, format: :short), import_path(import) %></td>
+            <td><%= import.user_name %></td>
+            <td><%= import.file.attached? ? link_to(import.label, import_path(import, format: :csv)) : import.label %></td>
+            <td><%= link_to "Results", import_path(import, format: :csv, results: 1) if import.ran? %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+
+  <h2>Importable columns</h2>
+  <p class="arcie-muted">Other columns in the file are ignored.</p>
+  <% listed.each do |key, importable| %>
+    <div class="arcie-card arcie-columns-for" data-resource="<%= key %>">
+      <strong><%= importable.label %></strong>
+      <div class="arcie-columns">
+        <% importer = targeted ? @import.importer : importable.importer %>
+        <% importer.all_columns.each do |column| %><code><%= importer.header_for(column) %></code><% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <script>
+    (function () {
+      var select = document.getElementById("arcie-resource");
+      function update() {
+        document.querySelectorAll(".arcie-columns-for").forEach(function (card) {
+          card.hidden = card.dataset.resource !== select.value;
+        });
+      }
+      select.addEventListener("change", update);
+      update();
+    })();
+  </script>
+<% end %>

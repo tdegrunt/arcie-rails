@@ -1,0 +1,33 @@
+/* The import editor (app/views/arcie/imports/_editor): Mensa's sheet, styled by Mensa. A column of the
+   file that isn't imported is struck through and muted, its header and its cells, in Mensa's muted gray. */
+.mensa-sheet .arcie-col-ignored { text-decoration: line-through; color: #9ca3af; }
+@media (prefers-color-scheme: dark) {
+  .mensa-sheet .arcie-col-ignored { color: #6b7280; }
+}
+
+/* The editor's toolbar, so Save, Save & test and the notes aren't bare in a host app's page: as the engine's
+   own pages have them, in its colours (the --arcie-* ones on its pages). One class each, so a Tailwind
+   preflight doesn't undo them and an app's own .arcie-button and the like take their place when they come
+   later. */
+:where(.arcie-editor) .arcie-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+:where(.arcie-editor) .spacer { flex: 1; }
+:where(.arcie-editor) .arcie-button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 6px;
+  border: 1px solid var(--arcie-input-border, #d1d5db); background: var(--arcie-surface, #fff);
+  color: var(--arcie-text, #111827); font: inherit; cursor: pointer;
+}
+:where(.arcie-editor) .arcie-button:hover { border-color: var(--arcie-muted, #6b7280); }
+:where(.arcie-editor) .arcie-button.primary {
+  background: var(--arcie-accent, #2563eb); border-color: var(--arcie-accent, #2563eb); color: var(--arcie-accent-text, #fff);
+}
+:where(.arcie-editor) .arcie-button:disabled { opacity: .5; cursor: default; }
+:where(.arcie-editor) .arcie-dirty { color: var(--arcie-warn, #a16207); font-weight: 600; }
+:where(.arcie-editor) .arcie-dirty[hidden] { display: none; }
+@media (prefers-color-scheme: dark) {
+  :where(.arcie-editor) .arcie-button {
+    border-color: var(--arcie-input-border, #4b5563); background: var(--arcie-surface, #1f2937); color: var(--arcie-text, #f3f4f6);
+  }
+  :where(.arcie-editor) .arcie-button:hover { border-color: var(--arcie-muted, #9ca3af); }
+  :where(.arcie-editor) .arcie-button.primary { background: var(--arcie-accent, #3b82f6); border-color: var(--arcie-accent, #3b82f6); }
+  :where(.arcie-editor) .arcie-dirty { color: var(--arcie-warn, #facc15); }
+}

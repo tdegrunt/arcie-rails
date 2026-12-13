@@ -1,0 +1,44 @@
+<%# The import's CSV as Mensa's sheet in a form, with Save and Save & test. Rendered in the engine's
+    page and in host apps' pages and Turbo-frame dialogs: render "arcie/imports/editor", import:, height:.
+    The form is sent by app/javascript/arcie (form[data-arcie-editor]), which marks the columns that
+    aren't imported as they're renamed, from data-importer. %>
+<% if import.export_failed? %>
+  <div class="arcie-flash alert">
+    <strong>The export of the current data failed.</strong><br>
+    <%= import.error_message %>
+  </div>
+<% elsif import.exporting? %>
+  <%= render "arcie/imports/progress", import: import, processed: import.processed_count.to_i %>
+  <%= turbo_stream_from import if Arcie::Rails.turbo_streams? %>
+  <%= render "arcie/imports/running", import: import %>
+<% else %>
+<% importer = import.importer %>
+<%# Decided once: the rows are asked for as these columns are (result=1 or 0), whatever a run does meanwhile %>
+<% with_result = import.ran? %>
+<% columns = import.sheet_columns(with_result: with_result).map do |column|
+     next column unless column[:extra]
+
+     name = importer.column_for(column[:label])
+     imported = importer.all_columns.include?(name)
+     column.merge(hint: imported ? name.to_s : "Not imported", class_name: ("arcie-col-ignored" unless imported))
+   end %>
+<%= form_with scope: :import, url: import_path(import), method: :patch, class: "arcie-editor",
+      data: {arcie_editor: true, turbo: false, importer: {
+        columns: importer.all_columns,
+        # The importer's own header per column, and the column a header symbol stands for
+        column_headers: importer.all_columns.to_h { |column| [column, importer.header_for(column)] },
+        header_map: importer.header_map
+      }.to_json} do |f| %>
+  <%= hidden_field_tag :checksum, import.file.blob.checksum, id: nil %>
+  <div class="arcie-toolbar">
+    <span class="spacer"></span>
+    <span class="arcie-dirty" hidden data-arcie-dirty>Unsaved changes</span>
+    <span class="arcie-dirty" hidden data-arcie-stale>Saved; reload to keep editing</span>
+    <button type="submit" class="arcie-button">Save</button>
+    <button type="submit" class="arcie-button primary" name="test" value="1">Save &amp; test</button>
+  </div>
+  <%= sheet f, :sheet, columns: columns, rows_url: import_path(import, format: :json, result: with_result ? 1 : 0), submit: :changes,
+        sortable: false, extra_columns: true, extra_types: [:text], height: local_assigns[:height] || "65vh",
+        label: import.label %>
+<% end %>
+<% end %>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= content_for?(:title) ? "#{yield(:title)} · Arcie" : "Arcie" %></title>
+  <%= csrf_meta_tags %>
+  <%= instance_exec(&Arcie::Rails.mensa_head) %>
+  <%= render "arcie/shared/styles" %>
+  <%= stylesheet_link_tag "arcie/editor" %>
+  <%# Not in a preload Link header: a module fetched before the import map is read keeps Firefox from
+      using the map, and Mensa's sheet from loading %>
+  <%= javascript_include_tag "arcie/application", type: "module", preload_links_header: false %>
+  <%= yield :head %>
+</head>
+<%# Turbo comes with mensa; arcie's own pages do plain requests, only the mensa table uses Turbo %>
+<body data-turbo="false">
+  <header class="arcie-header">
+    <%= link_to "Arcie", root_path, class: "arcie-brand" %>
+    <nav>
+      <%= link_to "Recent imports", imports_path, class: ("active" if controller_name == "imports" && action_name == "index") %>
+      <%= link_to "New import", new_import_path, class: ("active" if controller_name == "imports" && (action_name == "new" || action_name == "create")) %>
+      <%= link_to "Recent exports", exports_path, class: ("active" if controller_name == "exports" && action_name != "new") %>
+      <%= link_to "New export", new_export_path, class: ("active" if controller_name == "exports" && action_name == "new") %>
+    </nav>
+  </header>
+
+  <main class="arcie-main">
+    <% if notice.present? %><div class="arcie-flash notice"><%= notice %></div><% end %>
+    <% if alert.present? %><div class="arcie-flash alert"><%= alert %></div><% end %>
+    <%= yield %>
+  </main>
+
+  <script>
+    // Registered once, also when Turbo renders a page and runs this script again
+    if (!window.arcieListeners) {
+      window.arcieListeners = true;
+
+      // data-confirm on buttons and forms, without depending on rails-ujs or Turbo
+      document.addEventListener("submit", function (event) {
+        var message = (event.submitter && event.submitter.dataset.confirm) || event.target.dataset.confirm;
+        if (message && !window.confirm(message)) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      }, true);
+
+      // Rows with data-href open on click, like mensa's row links
+      document.addEventListener("click", function (event) {
+        var row = event.target.closest("tr[data-href]");
+        if (!row || event.target.closest("a, button, input, select, form")) return;
+        if (event.metaKey || event.ctrlKey) {
+          window.open(row.dataset.href, "_blank");
+        } else {
+          window.location = row.dataset.href;
+        }
+      });
+
+      // Imports of large files take a while, show that the request is running
+      document.addEventListener("submit", function (event) {
+        var button = event.submitter;
+        if (event.defaultPrevented || !button || button.tagName !== "BUTTON") return;
+        setTimeout(function () {
+          button.disabled = true;
+          button.textContent = button.textContent.trim() + "…";
+          document.body.style.cursor = "progress";
+        });
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<% content_for :title, @import.label %>
+<div class="arcie-title-row">
+  <div>
+    <h1><%= @import.label %> <%= render "status", import: @import %></h1>
+    <div class="arcie-muted">
+      Into <strong><%= @import.importable.label %></strong>
+      <% if (user_name = @import.user_name) %>· by <%= user_name %><% end %>
+      · <%= number_with_delimiter(@import.rows_count.to_i) %> <%= (@import.exporting? ? "record" : "row").pluralize(@import.rows_count.to_i) %>
+      <% if @import.tested_at %>· tested <%= time_ago_in_words(@import.tested_at) %> ago<% end %>
+      <% if @import.imported_at %>· imported <%= time_ago_in_words(@import.imported_at) %> ago<% end %>
+    </div>
+    <% if @import.ran? %>
+      <div class="arcie-stats">
+        <div><span><%= @import.status.start_with?("test") ? "Would import" : "Imported" %></span><strong><%= @import.imported_count %></strong></div>
+        <div><span>Failed</span><strong><%= @import.failed_count %></strong></div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="arcie-actions" id="arcie-run-actions">
+    <% unless @import.running? || @import.export_failed? %>
+      <% failed_rows = @import.failed_row_numbers.size %>
+      <%= button_to "Test import", dry_run_import_path(@import), class: ("primary" if @import.status.in?(%w[draft test_failed])) %>
+      <%= button_to "Import", perform_import_path(@import),
+            class: ("primary" if @import.status == "test_passed"),
+            data: {confirm: (@import.status == "test_passed" ? "Import #{@import.rows_count.to_i} rows into #{@import.importable.label}?" : "This file has not passed a test import. Import anyway?")} %>
+      <% if failed_rows.positive? %>
+        <%= button_to "Retry #{failed_rows} failed rows", retry_failed_import_path(@import), title: "Start a new import with only the rows that failed" %>
+      <% end %>
+    <% end %>
+    <% if @import.file.attached? %>
+      <%= link_to "Download CSV", import_path(@import, format: :csv), class: "arcie-button", data: {turbo: false} %>
+    <% end %>
+    <% if @import.results.attached? && !@import.running? %>
+      <%= link_to "Download results", import_path(@import, format: :csv, results: 1), class: "arcie-button", data: {turbo: false} %>
+    <% end %>
+    <% if @import.running? && !@import.exporting? %>
+      <%= button_to "Stop", stop_import_path(@import), class: "danger",
+            data: {confirm: "Stop this #{(@import.status == "testing") ? "test import" : "import"}? Nothing will be imported."} %>
+    <% else %>
+      <%= button_to "Delete", import_path(@import), method: :delete, class: "danger", data: {confirm: (@import.exporting? || @import.export_failed?) ? "Delete this import?" : "Delete this import? Imported records are kept."} %>
+    <% end %>
+  </div>
+</div>
+
+<% if @import.running? %>
+  <%= render "progress", import: @import, processed: @import.processed_count.to_i %>
+  <div class="arcie-flash alert" id="arcie-stalled" <%= "hidden" unless @import.stalled? %>>
+    <strong>No progress in the last <%= distance_of_time_in_words(Arcie::Rails.stalled_after) %>.</strong>
+    The job may be waiting for a worker, or its worker stopped. <%= @import.exporting? ? "Delete this import and start again." : "Stop it and run it again." %>
+  </div>
+  <%= turbo_stream_from @import if Arcie::Rails.turbo_streams? %>
+  <%= render "running", import: @import %>
+  <script>
+    // Shows the warning when no progress arrived for a while. Each progress update
+    // replaces the progress element, which restarts the wait
+    (function () {
+      var warning = document.getElementById("arcie-stalled"), progress, seen;
+      setInterval(function () {
+        var current = document.getElementById("<%= dom_id(@import, :progress) %>");
+        if (current !== progress) { progress = current; seen = Date.now(); }
+        warning.hidden = !progress || Date.now() - seen < progress.dataset.stalledIn * 1000;
+      }, 5000);
+    })();
+  </script>
+<% elsif @import.export_failed? %>
+  <div class="arcie-flash alert">
+    <strong>The export of the current data failed.</strong><br>
+    <%= @import.error_message %>
+  </div>
+<% else %>
+  <% if @import.error_message.present? %>
+    <div class="arcie-flash alert">
+      <strong>The <%= @import.status.start_with?("test") ? "test import" : "import" %> stopped<%= " at row #{@import.stopped_at_row}" if @import.stopped_at_row %> and nothing was imported.</strong><br>
+      <%= @import.error_message %>
+    </div>
+  <% end %>
+
+  <% unless @import.editable? %>
+    <p class="arcie-muted">
+      This file has <%= number_with_delimiter(@import.rows_count.to_i) %> rows, too many to edit here.
+      Download the results to see each row's outcome, and retry the failed rows to correct them in a new import.
+    </p>
+  <% else %>
+  <p class="arcie-muted">Click a cell to edit it. Use a column's menu to add, rename or remove columns. Struck-through columns are not imported.</p>
+
+  <%= render "editor", import: @import %>
+  <% end %>
+<% end %>

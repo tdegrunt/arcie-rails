@@ -1,0 +1,14 @@
+/.bundle/
+/pkg/
+/tmp/
+/test/dummy/tmp/
+/test/dummy/log/
+/test/dummy/app/assets/stylesheets/application.tailwind.css
+/test/dummy/app/assets/builds/*
+!/test/dummy/app/assets/builds/.keep
+.devcontainer/.env
+.devcontainer/de-host/
+/.overmind.sock
+/.superpowers/
+/.ruby-lsp/
+/docs/plans/

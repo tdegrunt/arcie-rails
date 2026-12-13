@@ -1,0 +1,48 @@
+<% content_for :title, @export.label %>
+<div class="arcie-title-row">
+  <div>
+    <h1><%= @export.label %> <%= render "status", export: @export %></h1>
+    <div class="arcie-muted">
+      Of <strong><%= Arcie::Rails.importables[@export.resource]&.label || @export.resource %></strong>
+      <% if (user_name = @export.user_name) %>· by <%= user_name %><% end %>
+      · <%= number_with_delimiter(@export.records_count.to_i) %> <%= "record".pluralize(@export.records_count.to_i) %>
+      <% if @export.rows_count %>· <%= number_with_delimiter(@export.rows_count) %> <%= "row".pluralize(@export.rows_count) %><% end %>
+    </div>
+  </div>
+
+  <div class="arcie-actions">
+    <% if @export.status == "exported" && @export.file.attached? %>
+      <%= link_to "Download CSV", export_path(@export, format: :csv), class: "arcie-button primary", data: {turbo: false} %>
+      <%= button_to "Edit as import", imports_path, params: {"import[resource]" => @export.resource, export_id: @export.id} %>
+    <% end %>
+    <%= button_to "Delete", export_path(@export), method: :delete, class: "danger", data: {confirm: "Delete this export?"} %>
+  </div>
+</div>
+
+<% if @export.running? %>
+  <%= render "progress", export: @export, processed: @export.processed_count.to_i %>
+  <div class="arcie-flash alert" id="arcie-stalled" <%= "hidden" unless @export.stalled? %>>
+    <strong>No progress in the last <%= distance_of_time_in_words(Arcie::Rails.stalled_after) %>.</strong>
+    The job may be waiting for a worker, or its worker stopped.
+  </div>
+  <%= turbo_stream_from @export if Arcie::Rails.turbo_streams? %>
+  <%# While the export is written: goes to the page again once it's done, to show its download %>
+  <%= tag.arcie_progress(data: {url: progress_export_path(@export), location: export_path(@export)}) %>
+  <script>
+    // Shows the warning when no progress arrived for a while. Each progress update
+    // replaces the progress element, which restarts the wait
+    (function () {
+      var warning = document.getElementById("arcie-stalled"), progress, seen;
+      setInterval(function () {
+        var current = document.getElementById("<%= dom_id(@export, :progress) %>");
+        if (current !== progress) { progress = current; seen = Date.now(); }
+        warning.hidden = !progress || Date.now() - seen < progress.dataset.stalledIn * 1000;
+      }, 5000);
+    })();
+  </script>
+<% elsif @export.error_message.present? %>
+  <div class="arcie-flash alert">
+    <strong>The export failed.</strong><br>
+    <%= @export.error_message %>
+  </div>
+<% end %>

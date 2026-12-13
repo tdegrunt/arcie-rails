@@ -1,0 +1,5 @@
+[tools]
+ruby = "4"
+# Runs the Procfile, in tmux
+overmind = "latest"
+tmux = "latest"

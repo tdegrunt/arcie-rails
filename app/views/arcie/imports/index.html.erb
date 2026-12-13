@@ -1,0 +1,10 @@
+<% content_for :title, "Recent imports" %>
+
+<div class="arcie-title-row">
+  <h1>Recent imports</h1>
+  <%= link_to "New import", new_import_path, class: "arcie-button primary" %>
+</div>
+
+<div class="arcie-mensa" data-turbo="true">
+  <%= table :arcie_imports %>
+</div>

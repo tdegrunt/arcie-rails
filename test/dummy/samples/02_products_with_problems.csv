@@ -1,0 +1,7 @@
+# Rows 2 and 3 fail validation, rows 4 and 5 have the same number and are merged into one product
+number,name,price_cents
+AIRPODS,AirPods,14900
+,Magic Mouse,8900
+WATCH9,,44900
+CHARGER,USB-C charger,2500
+CHARGER,USB-C charger 20W,2900

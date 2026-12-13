@@ -1,0 +1,32 @@
+<% content_for :title, "New export" %>
+
+<h1>New export</h1>
+<p class="arcie-muted">Export a table as CSV, with the same columns an import accepts. It is written in the background.</p>
+
+<% if importables.any? %>
+  <table class="arcie-table">
+    <thead>
+      <tr>
+        <th>Table</th>
+        <th class="num">Records</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% importables.each do |key, importable| %>
+        <tr>
+          <td><%= importable.label %></td>
+          <td class="num"><%= number_with_delimiter(importable.importer.scope_or_model.count) %></td>
+          <td>
+            <div class="arcie-actions" style="justify-content: flex-end">
+              <%= button_to "Export", exports_path, params: {"export[resource]" => key} %>
+              <%= button_to "Edit as import", imports_path, params: {"import[resource]" => key, export: 1} %>
+            </div>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <div class="arcie-card">No models are importable yet.</div>
+<% end %>
